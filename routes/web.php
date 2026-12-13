@@ -16,3 +16,11 @@ Route::middleware('ztna')->group(function () {
     Route::get('/documents/{document}/download', [\App\Http\Controllers\DocumentController::class, 'download'])->name('documents.download');
     Route::delete('/documents/{document}', [\App\Http\Controllers\DocumentController::class, 'destroy'])->name('documents.destroy');
 });
+
+Route::middleware(['ztna', 'role:admin,manager'])->group(function () {
+    Route::get('/security', [\App\Http\Controllers\SecurityController::class, 'dashboard'])->name('security.dashboard');
+});
+
+Route::middleware(['ztna', 'role:admin'])->group(function () {
+    Route::get('/audit', [\App\Http\Controllers\SecurityController::class, 'audit'])->name('security.audit');
+});

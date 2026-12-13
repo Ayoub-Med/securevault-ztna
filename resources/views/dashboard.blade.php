@@ -15,7 +15,7 @@
         <p>Connecté via Zero Trust : <strong>{{ $user->email }}</strong></p>
         <p>Rôle : <span class="badge">{{ $user->role }}</span></p>
         <p>Dernière connexion : {{ $user->last_login_at }}</p>
-        <p><a href="{{ route('documents.index') }}">Mes documents</a></p>
+        <p><a href="{{ route('documents.index') }}">Mes documents</a>@if (in_array($user->role, ['admin', 'manager'])) · <a href="{{ route('security.dashboard') }}">Sécurité</a>@endif @if ($user->role === 'admin') · <a href="{{ route('security.audit') }}">Journal d'audit</a>@endif</p>
     </div>
 </body>
 </html>
