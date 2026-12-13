@@ -1,0 +1,111 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Firebase\JWT\JWT;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class CloudflareJwtTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private string $team = 'test-team.cloudflareaccess.com';
+    private string $aud = 'aud-tag-123';
+    private string $kid = 'test-key-1';
+    private string $privateKey = '';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config([
+            'ztna.require_jwt' => true,
+            'ztna.team_domain' => $this->team,
+            'ztna.aud' => $this->aud,
+            'ztna.admin_emails' => [],
+        ]);
+
+        Cache::flush();
+
+        $res = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+        openssl_pkey_export($res, $this->privateKey);
+        $details = openssl_pkey_get_details($res);
+
+        $b64 = fn (string $bin) => rtrim(strtr(base64_encode($bin), '+/', '-_'), '=');
+
+        Http::fake([
+            '*/cdn-cgi/access/certs' => Http::response([
+                'keys' => [[
+                    'kty' => 'RSA',
+                    'alg' => 'RS256',
+                    'use' => 'sig',
+                    'kid' => $this->kid,
+                    'n' => $b64($details['rsa']['n']),
+                    'e' => $b64($details['rsa']['e']),
+                ]],
+            ]),
+        ]);
+    }
+
+    private function token(array $override = []): string
+    {
+        $payload = array_merge([
+            'iss' => 'https://'.$this->team,
+            'aud' => [$this->aud],
+            'email' => 'alice@ump.ac.ma',
+            'iat' => time(),
+            'exp' => time() + 600,
+        ], $override);
+
+        return JWT::encode($payload, $this->privateKey, 'RS256', $this->kid);
+    }
+
+    public function test_sans_jwt_acces_refuse(): void
+    {
+        $this->get('/dashboard')->assertStatus(403);
+    }
+
+    public function test_header_email_falsifie_ne_suffit_pas(): void
+    {
+        $this->withHeaders(['Cf-Access-Authenticated-User-Email' => 'pirate@evil.com'])
+            ->get('/dashboard')
+            ->assertStatus(403);
+
+        $this->assertDatabaseMissing('users', ['email' => 'pirate@evil.com']);
+    }
+
+    public function test_jwt_valide_donne_acces(): void
+    {
+        $this->withHeaders(['Cf-Access-Jwt-Assertion' => $this->token()])
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('alice@ump.ac.ma');
+
+        $this->assertDatabaseHas('users', ['email' => 'alice@ump.ac.ma', 'role' => 'employe']);
+    }
+
+    public function test_jwt_mauvaise_audience_refuse(): void
+    {
+        $this->withHeaders(['Cf-Access-Jwt-Assertion' => $this->token(['aud' => ['autre-app']])])
+            ->get('/dashboard')
+            ->assertStatus(403);
+    }
+
+    public function test_jwt_expire_refuse(): void
+    {
+        $this->withHeaders(['Cf-Access-Jwt-Assertion' => $this->token(['exp' => time() - 3600])])
+            ->get('/dashboard')
+            ->assertStatus(403);
+    }
+
+    public function test_jwt_mauvais_issuer_refuse(): void
+    {
+        $this->withHeaders(['Cf-Access-Jwt-Assertion' => $this->token(['iss' => 'https://autre.cloudflareaccess.com'])])
+            ->get('/dashboard')
+            ->assertStatus(403);
+    }
+}

@@ -9,4 +9,16 @@ return [
         'trim',
         explode(',', (string) env('ZTNA_ADMIN_EMAILS', ''))
     ))),
+
+    // Ex : plain-cell-8caa.cloudflareaccess.com (sans https://)
+    'team_domain' => env('ZTNA_TEAM_DOMAIN'),
+
+    // AUD tag de l'application Access (Zero Trust > Access > Applications)
+    'aud' => env('ZTNA_AUD'),
+
+    // JWT obligatoire partout sauf en local (fail-closed)
+    'require_jwt' => filter_var(
+        env('ZTNA_REQUIRE_JWT', env('APP_ENV') !== 'local'),
+        FILTER_VALIDATE_BOOLEAN
+    ),
 ];

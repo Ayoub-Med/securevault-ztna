@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Services\CloudflareJwtVerifier;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -12,21 +13,17 @@ use Symfony\Component\HttpFoundation\Response;
 
 class CloudflareAccess
 {
+    public function __construct(private CloudflareJwtVerifier $verifier)
+    {
+    }
+
     public function handle(Request $request, Closure $next): Response
     {
-        $email = $request->header('Cf-Access-Authenticated-User-Email');
+        $email = config('ztna.require_jwt')
+            ? $this->emailFromJwt($request)
+            : $this->emailFromHeaderOrDev($request);
 
-        // Mode dev : seulement en local, jamais en production
-        if (! $email && app()->environment('local') && config('ztna.dev_email')) {
-            $email = config('ztna.dev_email');
-        }
-
-        $email = $email ? Str::lower(trim($email)) : null;
-
-        if (! $email || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            AuditLog::record('denied', null, null, ['reason' => 'no_identity']);
-            abort(403, 'Accès refusé : identité Cloudflare Access absente.');
-        }
+        $email = Str::lower(trim($email));
 
         $user = User::firstOrCreate(
             ['email' => $email],
@@ -44,5 +41,43 @@ class CloudflareAccess
         }
 
         return $next($request);
+    }
+
+    private function emailFromJwt(Request $request): string
+    {
+        $token = $request->header('Cf-Access-Jwt-Assertion');
+
+        if (! $token) {
+            $this->deny('missing_jwt');
+        }
+
+        try {
+            $payload = $this->verifier->verify($token);
+        } catch (\Throwable $e) {
+            $this->deny('invalid_jwt');
+        }
+
+        return $payload['email'];
+    }
+
+    private function emailFromHeaderOrDev(Request $request): string
+    {
+        $email = $request->header('Cf-Access-Authenticated-User-Email');
+
+        if (! $email && app()->environment('local')) {
+            $email = config('ztna.dev_email');
+        }
+
+        if (! $email || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $this->deny('no_identity');
+        }
+
+        return $email;
+    }
+
+    private function deny(string $reason): never
+    {
+        AuditLog::record('denied', null, null, ['reason' => $reason]);
+        abort(403, 'Accès refusé.');
     }
 }
