@@ -1,86 +1,97 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>SecureVault - Documents</title>
-    <style>
-        body { font-family: system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; }
-        .card { border: 1px solid #ddd; border-radius: 8px; padding: 1.5rem; margin-bottom: 1.5rem; }
-        .badge { background: #eef; padding: .2rem .6rem; border-radius: 99px; font-size: .85rem; }
-        .ok { background: #e7f7ea; padding: .6rem 1rem; border-radius: 6px; }
-        .err { background: #fdeaea; padding: .6rem 1.5rem; border-radius: 6px; }
-        table { width: 100%; border-collapse: collapse; }
-        th, td { text-align: left; padding: .5rem; border-bottom: 1px solid #eee; vertical-align: top; }
-        label { display: block; margin-top: .8rem; }
-        input, select, textarea { width: 100%; padding: .4rem; box-sizing: border-box; }
-        button { padding: .4rem .9rem; cursor: pointer; }
-    </style>
-</head>
-<body>
-    <p><a href="{{ route('dashboard') }}">Tableau de bord</a> · {{ $user->email }} <span class="badge">{{ $user->role }}</span></p>
-    <h1>Documents</h1>
+@extends('layouts.app')
+@section('title', 'Documents - SecureVault')
 
-    @if (session('status'))
-        <p class="ok">{{ session('status') }}</p>
-    @endif
-    @if ($errors->any())
-        <ul class="err">
-            @foreach ($errors->all() as $error)
-                <li>{{ $error }}</li>
-            @endforeach
-        </ul>
-    @endif
+@section('content')
+<div class="page-head">
+    <div>
+        <h1>Documents</h1>
+        <p>Déposez, retrouvez et téléchargez les fichiers de votre niveau d'accès.</p>
+    </div>
+    <label class="search">
+        <span class="sr-only">Rechercher un document</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="docSearch" type="search" placeholder="Rechercher un titre, une catégorie" autocomplete="off">
+    </label>
+</div>
 
-    <div class="card">
+<div class="docs-layout">
+    <div class="doc-list">
+        @forelse ($documents as $doc)
+            @php
+                $ext = strtolower(pathinfo($doc->original_name, PATHINFO_EXTENSION));
+                $extClass = match (true) {
+                    $ext === 'pdf' => 'ext-pdf',
+                    in_array($ext, ['doc', 'docx', 'txt', 'ppt', 'pptx']) => 'ext-doc',
+                    in_array($ext, ['xls', 'xlsx']) => 'ext-xls',
+                    in_array($ext, ['png', 'jpg', 'jpeg']) => 'ext-img',
+                    default => 'ext-other',
+                };
+                $size = $doc->size >= 1048576
+                    ? number_format($doc->size / 1048576, 1, ',', ' ').' Mo'
+                    : max(1, round($doc->size / 1024)).' Ko';
+                $canDelete = $user->role === 'admin' || $doc->owner_id === $user->id;
+            @endphp
+            <article class="doc" data-search="{{ strtolower($doc->title.' '.$doc->category.' '.$doc->original_name) }}">
+                <div class="ext {{ $extClass }}">{{ strtoupper($ext ?: 'file') }}</div>
+                <div>
+                    <div class="doc-title">{{ $doc->title }}</div>
+                    <div class="doc-meta">
+                        <span class="badge lvl-{{ $doc->confidentiality }}">{{ \App\Support\Confidentiality::label($doc->confidentiality) }}</span>
+                        @if ($doc->category)<span>{{ $doc->category }}</span>@endif
+                        <span>{{ $size }}</span>
+                        <span>{{ $doc->owner->email }}</span>
+                    </div>
+                </div>
+                <div class="doc-actions">
+                    <a class="btn btn-ghost btn-sm" href="{{ route('documents.download', $doc) }}">Télécharger</a>
+                    @if ($canDelete)
+                        <form method="POST" action="{{ route('documents.destroy', $doc) }}" onsubmit="return confirm('Supprimer ce document ?')">
+                            @csrf
+                            @method('DELETE')
+                            <button class="btn btn-danger btn-sm" type="submit">Supprimer</button>
+                        </form>
+                    @endif
+                </div>
+            </article>
+        @empty
+            <div class="empty">
+                <strong>Aucun document pour le moment</strong>
+                Déposez votre premier fichier avec le formulaire.
+            </div>
+        @endforelse
+        <div class="empty" id="noResult" hidden>
+            <strong>Aucun résultat</strong>
+            Essayez un autre mot du titre ou de la catégorie.
+        </div>
+    </div>
+
+    <aside class="panel">
         <h2>Ajouter un document</h2>
         <form method="POST" action="{{ route('documents.store') }}" enctype="multipart/form-data">
             @csrf
-            <label>Titre <input type="text" name="title" value="{{ old('title') }}" required></label>
-            <label>Catégorie <input type="text" name="category" value="{{ old('category') }}"></label>
-            <label>Description <textarea name="description" rows="2">{{ old('description') }}</textarea></label>
-            <label>Niveau de confidentialité
+            <div class="drop">
+                <input type="file" name="file" required aria-label="Choisir un fichier">
+                <strong>Glissez un fichier ici</strong>
+                <span>ou cliquez pour choisir (5 Mo maximum)</span>
+            </div>
+            <label class="field">Titre
+                <input type="text" name="title" value="{{ old('title') }}" required>
+            </label>
+            <label class="field">Catégorie
+                <input type="text" name="category" value="{{ old('category') }}">
+            </label>
+            <label class="field">Description
+                <textarea name="description" rows="2">{{ old('description') }}</textarea>
+            </label>
+            <label class="field">Niveau de confidentialité
                 <select name="confidentiality">
                     @foreach ($levels as $level)
-                        <option value="{{ $level }}" @selected(old('confidentiality') === $level)>{{ $level }}</option>
+                        <option value="{{ $level }}" @selected(old('confidentiality') === $level)>{{ \App\Support\Confidentiality::label($level) }}</option>
                     @endforeach
                 </select>
             </label>
-            <label>Fichier (max 5 Mo) <input type="file" name="file" required></label>
-            <p><button type="submit">Envoyer</button></p>
+            <button class="btn btn-primary" type="submit">Envoyer le document</button>
         </form>
-    </div>
-
-    <div class="card">
-        <h2>Documents accessibles</h2>
-        <table>
-            <thead>
-                <tr><th>Titre</th><th>Catégorie</th><th>Niveau</th><th>Propriétaire</th><th>Taille</th><th></th></tr>
-            </thead>
-            <tbody>
-            @forelse ($documents as $doc)
-                <tr>
-                    <td>{{ $doc->title }}</td>
-                    <td>{{ $doc->category }}</td>
-                    <td><span class="badge">{{ $doc->confidentiality }}</span></td>
-                    <td>{{ $doc->owner->email }}</td>
-                    <td>{{ number_format($doc->size / 1024, 1) }} Ko</td>
-                    <td>
-                        <a href="{{ route('documents.download', $doc) }}">Télécharger</a>
-                        @if ($user->role === 'admin' || $doc->owner_id === $user->id)
-                            <form method="POST" action="{{ route('documents.destroy', $doc) }}" style="display:inline" onsubmit="return confirm('Supprimer ce document ?')">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit">Supprimer</button>
-                            </form>
-                        @endif
-                    </td>
-                </tr>
-            @empty
-                <tr><td colspan="6">Aucun document.</td></tr>
-            @endforelse
-            </tbody>
-        </table>
-    </div>
-</body>
-</html>
+    </aside>
+</div>
+@endsection

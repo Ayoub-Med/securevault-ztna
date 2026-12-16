@@ -18,6 +18,28 @@ class Confidentiality
         'admin' => 3,
     ];
 
+    public const LABELS = [
+        'public_interne' => 'Public interne',
+        'confidentiel' => 'Confidentiel',
+        'direction' => 'Direction',
+    ];
+
+    public const ROLE_LABELS = [
+        'employe' => 'Employé',
+        'manager' => 'Manager',
+        'admin' => 'Administrateur',
+    ];
+
+    public static function label(string $level): string
+    {
+        return self::LABELS[$level] ?? $level;
+    }
+
+    public static function roleLabel(string $role): string
+    {
+        return self::ROLE_LABELS[$role] ?? $role;
+    }
+
     public static function maxFor(User $user): int
     {
         return self::ROLE_MAX[$user->role] ?? 0;

@@ -1,71 +1,68 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>SecureVault - Sécurité</title>
-    <style>
-        body { font-family: system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; }
-        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
-        .stat { border: 1px solid #ddd; border-radius: 8px; padding: 1rem; text-align: center; }
-        .stat strong { display: block; font-size: 2rem; }
-        .stat.danger strong { color: #b00020; }
-        .card { border: 1px solid #ddd; border-radius: 8px; padding: 1.5rem; margin-bottom: 1.5rem; }
-        .badge { background: #eef; padding: .2rem .6rem; border-radius: 99px; font-size: .85rem; }
-        table { width: 100%; border-collapse: collapse; }
-        th, td { text-align: left; padding: .5rem; border-bottom: 1px solid #eee; }
-    </style>
-</head>
-<body>
-    <p><a href="{{ route('dashboard') }}">Accueil</a> · <a href="{{ route('documents.index') }}">Documents</a>
-        @if ($user->role === 'admin') · <a href="{{ route('security.audit') }}">Journal d'audit</a> @endif
-        · {{ $user->email }} <span class="badge">{{ $user->role }}</span></p>
+@extends('layouts.app')
+@section('title', 'Sécurité - SecureVault')
 
-    <h1>Tableau de bord sécurité <small>(7 derniers jours)</small></h1>
+@section('content')
+@php
+    $max = max(1, (int) ($topDocuments->max('total') ?? 1));
+    $reasons = [
+        'confidentiality' => 'Niveau de confidentialité insuffisant',
+        'role_required' => 'Rôle insuffisant pour cette page',
+        'delete_forbidden' => 'Suppression non autorisée',
+        'no_identity' => 'Identité absente',
+        'missing_jwt' => 'Jeton Cloudflare absent',
+        'invalid_jwt' => 'Jeton Cloudflare invalide',
+    ];
+@endphp
 
-    <div class="grid">
-        <div class="stat"><strong>{{ $stats['users'] }}</strong>Utilisateurs</div>
-        <div class="stat"><strong>{{ $stats['documents'] }}</strong>Documents</div>
-        <div class="stat"><strong>{{ $stats['logins'] }}</strong>Connexions</div>
-        <div class="stat"><strong>{{ $stats['downloads'] }}</strong>Téléchargements</div>
-        <div class="stat danger"><strong>{{ $stats['denied'] }}</strong>Accès refusés</div>
+<div class="page-head">
+    <div>
+        <h1>Sécurité</h1>
+        <p>Ce qui s'est passé sur les sept derniers jours.</p>
     </div>
+    @if ($user->role === 'admin')
+        <a class="btn btn-ghost" href="{{ route('security.audit') }}">Ouvrir le journal d'audit</a>
+    @endif
+</div>
 
-    <div class="card">
+<div class="stats">
+    <div class="stat s-ink"><b data-count="{{ $stats['users'] }}">{{ $stats['users'] }}</b><span>Utilisateurs</span></div>
+    <div class="stat s-violet"><b data-count="{{ $stats['documents'] }}">{{ $stats['documents'] }}</b><span>Documents</span></div>
+    <div class="stat s-mint"><b data-count="{{ $stats['logins'] }}">{{ $stats['logins'] }}</b><span>Connexions</span></div>
+    <div class="stat s-sun"><b data-count="{{ $stats['downloads'] }}">{{ $stats['downloads'] }}</b><span>Téléchargements</span></div>
+    <div class="stat s-coral"><b data-count="{{ $stats['denied'] }}">{{ $stats['denied'] }}</b><span>Accès refusés</span></div>
+</div>
+
+<div class="two-col">
+    <section class="card">
         <h2>Documents les plus téléchargés</h2>
-        <table>
-            <thead><tr><th>Document</th><th>Niveau</th><th>Téléchargements</th></tr></thead>
-            <tbody>
-            @forelse ($topDocuments as $row)
-                <tr>
-                    <td>{{ $row->document?->title ?? '(supprimé)' }}</td>
-                    <td>{{ $row->document?->confidentiality }}</td>
-                    <td>{{ $row->total }}</td>
-                </tr>
-            @empty
-                <tr><td colspan="3">Aucun téléchargement.</td></tr>
-            @endforelse
-            </tbody>
-        </table>
-    </div>
+        @forelse ($topDocuments as $row)
+            <div class="bar-row">
+                <div class="top">
+                    <span>{{ $row->document?->title ?? 'Document supprimé' }}</span>
+                    <small>{{ $row->total }} téléchargement{{ $row->total > 1 ? 's' : '' }}</small>
+                </div>
+                <div class="bar"><i data-w="{{ round($row->total / $max * 100) }}"></i></div>
+            </div>
+        @empty
+            <p class="muted">Aucun téléchargement pour l'instant.</p>
+        @endforelse
+    </section>
 
-    <div class="card">
+    <section class="card">
         <h2>Derniers accès refusés</h2>
-        <table>
-            <thead><tr><th>Date</th><th>Email</th><th>IP</th><th>Raison</th></tr></thead>
-            <tbody>
-            @forelse ($recentDenied as $log)
-                <tr>
-                    <td>{{ $log->created_at }}</td>
-                    <td>{{ $log->email ?? '-' }}</td>
-                    <td>{{ $log->ip }}</td>
-                    <td>{{ $log->details['reason'] ?? '-' }}</td>
-                </tr>
-            @empty
-                <tr><td colspan="4">Aucun refus.</td></tr>
-            @endforelse
-            </tbody>
-        </table>
-    </div>
-</body>
-</html>
+        @if ($recentDenied->isEmpty())
+            <p class="muted">Aucun refus sur la période. Tout est calme.</p>
+        @else
+            <ul class="timeline">
+                @foreach ($recentDenied as $log)
+                    <li>
+                        <time>{{ $log->created_at->format('d/m/Y à H:i') }} depuis {{ $log->ip }}</time>
+                        <strong>{{ $log->email ?? 'Visiteur non identifié' }}</strong>
+                        <span class="muted">{{ $reasons[$log->details['reason'] ?? ''] ?? 'Accès refusé' }}</span>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+    </section>
+</div>
+@endsection

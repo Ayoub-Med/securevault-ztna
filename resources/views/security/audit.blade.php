@@ -1,53 +1,54 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>SecureVault - Audit</title>
-    <style>
-        body { font-family: system-ui, sans-serif; max-width: 1100px; margin: 2rem auto; padding: 0 1rem; }
-        .card { border: 1px solid #ddd; border-radius: 8px; padding: 1.5rem; margin-bottom: 1.5rem; overflow-x: auto; }
-        .badge { background: #eef; padding: .2rem .6rem; border-radius: 99px; font-size: .85rem; }
-        .badge.denied { background: #fdeaea; }
-        table { width: 100%; border-collapse: collapse; }
-        th, td { text-align: left; padding: .5rem; border-bottom: 1px solid #eee; font-size: .9rem; }
-    </style>
-</head>
-<body>
-    <p><a href="{{ route('dashboard') }}">Accueil</a> · <a href="{{ route('security.dashboard') }}">Sécurité</a> · <a href="{{ route('documents.index') }}">Documents</a>
-        · {{ $user->email }} <span class="badge">{{ $user->role }}</span></p>
+@extends('layouts.app')
+@section('title', "Journal d'audit - SecureVault")
 
-    <h1>Journal d'audit</h1>
+@section('content')
+@php
+    $actionLabels = ['login' => 'Connexion', 'upload' => 'Dépôt', 'download' => 'Téléchargement', 'delete' => 'Suppression', 'denied' => 'Refus'];
+    $current = request('action');
+@endphp
 
-    <form method="GET" action="{{ route('security.audit') }}">
-        <label>Action :
-            <select name="action" onchange="this.form.submit()">
-                <option value="">Toutes</option>
-                @foreach ($actions as $a)
-                    <option value="{{ $a }}" @selected(request('action') === $a)>{{ $a }}</option>
-                @endforeach
-            </select>
-        </label>
-    </form>
-
-    <div class="card">
-        <table>
-            <thead><tr><th>#</th><th>Date</th><th>Action</th><th>Email</th><th>Document</th><th>IP</th><th>Détails</th></tr></thead>
-            <tbody>
-            @foreach ($logs as $log)
-                <tr>
-                    <td>{{ $log->id }}</td>
-                    <td>{{ $log->created_at }}</td>
-                    <td><span class="badge {{ $log->action === 'denied' ? 'denied' : '' }}">{{ $log->action }}</span></td>
-                    <td>{{ $log->email ?? '-' }}</td>
-                    <td>{{ $log->document?->title ?? ($log->document_id ? '#'.$log->document_id : '-') }}</td>
-                    <td>{{ $log->ip }}</td>
-                    <td>{{ $log->details ? json_encode($log->details, JSON_UNESCAPED_UNICODE) : '' }}</td>
-                </tr>
-            @endforeach
-            </tbody>
-        </table>
-        <p>{{ $logs->links() }}</p>
+<div class="page-head">
+    <div>
+        <h1>Journal d'audit</h1>
+        <p>Chaque connexion, dépôt, téléchargement et refus, avec l'heure et l'adresse IP.</p>
     </div>
-</body>
-</html>
+    <a class="btn btn-ghost" href="{{ route('security.dashboard') }}">Retour à la sécurité</a>
+</div>
+
+<div class="chips">
+    <a class="chip {{ $current ? '' : 'is-active' }}" href="{{ route('security.audit') }}">Tout</a>
+    @foreach ($actions as $a)
+        <a class="chip {{ $current === $a ? 'is-active' : '' }}" href="{{ route('security.audit', ['action' => $a]) }}">{{ $actionLabels[$a] ?? $a }}</a>
+    @endforeach
+</div>
+
+<div class="table-wrap">
+    <table class="audit">
+        <thead>
+            <tr><th>Date</th><th>Action</th><th>Utilisateur</th><th>Document</th><th>IP</th><th>Détails</th></tr>
+        </thead>
+        <tbody>
+        @forelse ($logs as $log)
+            <tr>
+                <td>{{ $log->created_at->format('d/m/Y H:i:s') }}</td>
+                <td><span class="badge act-{{ $log->action }}">{{ $actionLabels[$log->action] ?? $log->action }}</span></td>
+                <td>{{ $log->email ?? 'Non identifié' }}</td>
+                <td>{{ $log->document?->title ?? ($log->document_id ? 'n° '.$log->document_id : '-') }}</td>
+                <td>{{ $log->ip }}</td>
+                <td><code>{{ $log->details ? json_encode($log->details, JSON_UNESCAPED_UNICODE) : '' }}</code></td>
+            </tr>
+        @empty
+            <tr><td colspan="6" class="muted" style="text-align:center;padding:2rem">Aucun évènement pour ce filtre.</td></tr>
+        @endforelse
+        </tbody>
+    </table>
+</div>
+
+<div class="pager">
+    <span>Page {{ $logs->currentPage() }} sur {{ $logs->lastPage() }} ({{ $logs->total() }} évènements)</span>
+    <span style="display:flex;gap:.5rem">
+        @if ($logs->previousPageUrl())<a class="btn btn-ghost btn-sm" href="{{ $logs->previousPageUrl() }}">Précédent</a>@endif
+        @if ($logs->nextPageUrl())<a class="btn btn-ghost btn-sm" href="{{ $logs->nextPageUrl() }}">Suivant</a>@endif
+    </span>
+</div>
+@endsection

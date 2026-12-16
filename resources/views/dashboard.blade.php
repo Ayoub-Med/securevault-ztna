@@ -1,21 +1,64 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="utf-8">
-    <title>SecureVault</title>
-    <style>
-        body { font-family: system-ui, sans-serif; max-width: 640px; margin: 4rem auto; padding: 0 1rem; }
-        .card { border: 1px solid #ddd; border-radius: 8px; padding: 1.5rem; }
-        .badge { background: #eef; padding: .2rem .6rem; border-radius: 99px; }
-    </style>
-</head>
-<body>
-    <div class="card">
-        <h1>SecureVault</h1>
-        <p>Connecté via Zero Trust : <strong>{{ $user->email }}</strong></p>
-        <p>Rôle : <span class="badge">{{ $user->role }}</span></p>
-        <p>Dernière connexion : {{ $user->last_login_at }}</p>
-        <p><a href="{{ route('documents.index') }}">Mes documents</a>@if (in_array($user->role, ['admin', 'manager'])) · <a href="{{ route('security.dashboard') }}">Sécurité</a>@endif @if ($user->role === 'admin') · <a href="{{ route('security.audit') }}">Journal d'audit</a>@endif</p>
+@extends('layouts.app')
+@section('title', 'Accueil - SecureVault')
+
+@section('content')
+@php
+    $levels = \App\Support\Confidentiality::visibleLevels($user);
+    $count = \App\Models\Document::whereIn('confidentiality', $levels)->count();
+    $first = \Illuminate\Support\Str::of($user->email)->before('@')->before('.')->title();
+    $lastLogin = $user->last_login_at ? \Illuminate\Support\Carbon::parse($user->last_login_at)->format('d/m/Y à H:i') : 'première connexion';
+    $isStaff = in_array($user->role, ['admin', 'manager'], true);
+@endphp
+
+<div class="page-head">
+    <div>
+        <h1>Bonjour {{ $first }}</h1>
+        <p>Voici ce que votre rôle vous permet d'ouvrir aujourd'hui.</p>
     </div>
-</body>
-</html>
+    <a class="btn btn-primary" href="{{ route('documents.index') }}">Ajouter un document</a>
+</div>
+
+<div class="bento">
+    <section class="tile tile-hero">
+        <h2>Documents à votre portée</h2>
+        <div>
+            <div class="big-number" data-count="{{ $count }}">{{ $count }}</div>
+            <p style="margin-top:.6rem;opacity:.92">fichiers que vous pouvez ouvrir, selon votre niveau d'accès.</p>
+        </div>
+        <a class="btn btn-light" style="align-self:flex-start" href="{{ route('documents.index') }}">Voir les documents</a>
+    </section>
+
+    <section class="tile tile-role">
+        <h2>Votre rôle</h2>
+        <div>
+            <div class="role-name">{{ \App\Support\Confidentiality::roleLabel($user->role) }}</div>
+            <p style="margin-top:.5rem">Dernière connexion : {{ $lastLogin }}</p>
+        </div>
+    </section>
+
+    <section class="tile tile-levels">
+        <h2>Niveaux de confidentialité</h2>
+        <div class="level-list">
+            @foreach (\App\Support\Confidentiality::LEVELS as $level => $rank)
+                <div class="level-row {{ in_array($level, $levels, true) ? '' : 'is-locked' }}">
+                    <span class="badge lvl-{{ $level }}">{{ \App\Support\Confidentiality::label($level) }}</span>
+                    <small>{{ in_array($level, $levels, true) ? 'accessible' : 'verrouillé' }}</small>
+                </div>
+            @endforeach
+        </div>
+    </section>
+
+    <section class="tile tile-links">
+        <h2>Aller plus vite</h2>
+        <div class="quick">
+            <a href="{{ route('documents.index') }}"><strong>Documents</strong><span>Déposer et télécharger</span></a>
+            @if ($isStaff)
+                <a href="{{ route('security.dashboard') }}"><strong>Sécurité</strong><span>Connexions et refus</span></a>
+            @endif
+            @if ($user->role === 'admin')
+                <a href="{{ route('security.audit') }}"><strong>Journal d'audit</strong><span>Toutes les actions</span></a>
+            @endif
+        </div>
+    </section>
+</div>
+@endsection
