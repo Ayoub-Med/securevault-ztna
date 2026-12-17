@@ -19,7 +19,7 @@
 </div>
 
 <div class="bento">
-    <section class="tile tile-hero">
+    <section class="tile tile-hero" data-tilt>
         <h2>Documents à votre portée</h2>
         <div>
             <div class="big-number" data-count="{{ $count }}">{{ $count }}</div>
@@ -28,7 +28,7 @@
         <a class="btn btn-light" style="align-self:flex-start" href="{{ route('documents.index') }}">Voir les documents</a>
     </section>
 
-    <section class="tile tile-role">
+    <section class="tile tile-role" data-tilt>
         <h2>Votre rôle</h2>
         <div>
             <div class="role-name">{{ \App\Support\Confidentiality::roleLabel($user->role) }}</div>
@@ -36,7 +36,7 @@
         </div>
     </section>
 
-    <section class="tile tile-levels">
+    <section class="tile tile-levels" data-tilt>
         <h2>Niveaux de confidentialité</h2>
         <div class="level-list">
             @foreach (\App\Support\Confidentiality::LEVELS as $level => $rank)
@@ -48,7 +48,7 @@
         </div>
     </section>
 
-    <section class="tile tile-links">
+    <section class="tile tile-links" data-tilt>
         <h2>Aller plus vite</h2>
         <div class="quick">
             <a href="{{ route('documents.index') }}"><strong>Documents</strong><span>Déposer et télécharger</span></a>

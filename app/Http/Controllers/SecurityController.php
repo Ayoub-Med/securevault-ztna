@@ -37,11 +37,41 @@ class SecurityController extends Controller
 
         $recentDenied = AuditLog::where('action', 'denied')->latest()->limit(5)->get();
 
+        // Activité jour par jour sur 7 jours (pour la courbe)
+        $start = now()->subDays(6)->startOfDay();
+        $rows = AuditLog::query()
+            ->where('created_at', '>=', $start)
+            ->whereIn('action', ['login', 'download', 'denied'])
+            ->get(['action', 'created_at']);
+
+        $names = ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'];
+        $daily = [];
+        for ($i = 0; $i < 7; $i++) {
+            $day = $start->copy()->addDays($i);
+            $dayRows = $rows->filter(fn ($r) => $r->created_at->isSameDay($day));
+            $daily[] = [
+                'label' => $names[$day->dayOfWeek].' '.$day->format('d'),
+                'logins' => $dayRows->where('action', 'login')->count(),
+                'downloads' => $dayRows->where('action', 'download')->count(),
+                'denied' => $dayRows->where('action', 'denied')->count(),
+            ];
+        }
+
+        // Refus par raison (pour le graphique en anneau)
+        $byReason = AuditLog::where('action', 'denied')
+            ->where('created_at', '>=', $since)
+            ->get(['details'])
+            ->groupBy(fn ($log) => $log->details['reason'] ?? 'autre')
+            ->map(fn ($group) => $group->count())
+            ->sortDesc();
+
         return view('security.dashboard', [
             'user' => $request->user(),
             'stats' => $stats,
             'topDocuments' => $topDocuments,
             'recentDenied' => $recentDenied,
+            'daily' => $daily,
+            'byReason' => $byReason,
         ]);
     }
 
