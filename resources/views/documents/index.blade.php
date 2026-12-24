@@ -2,6 +2,10 @@
 @section('title', 'Documents - SecureVault')
 
 @section('content')
+@php
+    $canUpload = \App\Support\Permissions::has($user, 'documents.upload');
+    $canDeletePerm = \App\Support\Permissions::has($user, 'documents.delete');
+@endphp
 <div class="page-head">
     <div>
         <h1>Documents</h1>
@@ -14,7 +18,7 @@
     </label>
 </div>
 
-<div class="docs-layout">
+<div class="docs-layout {{ $canUpload ? '' : 'single' }}">
     <div class="doc-list">
         @forelse ($documents as $doc)
             @php
@@ -29,7 +33,7 @@
                 $size = $doc->size >= 1048576
                     ? number_format($doc->size / 1048576, 1, ',', ' ').' Mo'
                     : max(1, round($doc->size / 1024)).' Ko';
-                $canDelete = $user->role === 'admin' || $doc->owner_id === $user->id;
+                $canDelete = $canDeletePerm && ($user->role === 'admin' || $doc->owner_id === $user->id);
             @endphp
             <article class="doc" data-search="{{ strtolower($doc->title.' '.$doc->category.' '.$doc->original_name) }}">
                 <div class="ext {{ $extClass }}">{{ strtoupper($ext ?: 'file') }}</div>
@@ -65,6 +69,7 @@
         </div>
     </div>
 
+    @if ($canUpload)
     <aside class="panel">
         <h2>Ajouter un document</h2>
         <form method="POST" action="{{ route('documents.store') }}" enctype="multipart/form-data">
@@ -93,5 +98,11 @@
             <button class="btn btn-primary" type="submit">Envoyer le document</button>
         </form>
     </aside>
+    @else
+    <aside class="panel notice">
+        <h2>Lecture seule</h2>
+        <p class="muted">Vous pouvez ouvrir et télécharger les documents de votre niveau. Pour en déposer, demandez la permission à un administrateur.</p>
+    </aside>
+    @endif
 </div>
 @endsection

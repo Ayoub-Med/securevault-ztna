@@ -3,7 +3,7 @@
 
 @section('content')
 @php
-    $actionLabels = ['login' => 'Connexion', 'upload' => 'Dépôt', 'download' => 'Téléchargement', 'delete' => 'Suppression', 'denied' => 'Refus'];
+    $actionLabels = ['login' => 'Connexion', 'signup' => "Demande d'accès", 'upload' => 'Dépôt', 'download' => 'Téléchargement', 'delete' => 'Suppression', 'denied' => 'Refus', 'user_update' => 'Gestion utilisateur'];
     $current = request('action');
 @endphp
 

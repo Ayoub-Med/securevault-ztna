@@ -9,8 +9,10 @@
     $me = auth()->user();
     $mail = $me->email ?? 'sv';
     $initials = strtoupper(substr($mail, 0, 2));
-    $isStaff = $me && in_array($me->role, ['admin', 'manager'], true);
+    $canSecurity = \App\Support\Permissions::has($me, 'security.view');
+    $canAudit = \App\Support\Permissions::has($me, 'audit.view');
     $isAdmin = $me && $me->role === 'admin';
+    $pendingCount = $isAdmin ? \App\Models\User::where('status', 'pending')->count() : 0;
 @endphp
 
 <aside class="rail">
@@ -30,16 +32,23 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>
             Documents
         </a>
-        @if ($isStaff)
+        @if ($canSecurity)
         <a class="rail-link {{ request()->routeIs('security.dashboard') ? 'is-active' : '' }}" href="{{ route('security.dashboard') }}">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.3-7 10-4-1.7-7-5.4-7-10V6l7-3z"/></svg>
             Sécurité
         </a>
         @endif
-        @if ($isAdmin)
+        @if ($canAudit)
         <a class="rail-link {{ request()->routeIs('security.audit') ? 'is-active' : '' }}" href="{{ route('security.audit') }}">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
             Journal d'audit
+        </a>
+        @endif
+        @if ($isAdmin)
+        <a class="rail-link {{ request()->routeIs('users.*') ? 'is-active' : '' }}" href="{{ route('users.index') }}">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5"/><path d="M17 5.5a3.2 3.2 0 0 1 0 6M21.5 20c-.3-2.2-1.4-3.8-3-4.7"/></svg>
+            Utilisateurs
+            @if ($pendingCount > 0)<span class="count-pill">{{ $pendingCount }}</span>@endif
         </a>
         @endif
     </nav>

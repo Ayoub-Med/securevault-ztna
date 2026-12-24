@@ -6,3 +6,4 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>(function(){try{var d=document.documentElement,t=localStorage.getItem('sv-theme'),p=localStorage.getItem('sv-palette');if(!t){t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'}d.setAttribute('data-theme',t);d.setAttribute('data-palette',p||'violet')}catch(e){}})();</script>
 <link rel="stylesheet" href="/css/vault.css">
+<link rel="stylesheet" href="/css/users.css">

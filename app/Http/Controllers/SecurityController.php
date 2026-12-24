@@ -86,7 +86,7 @@ class SecurityController extends Controller
         return view('security.audit', [
             'user' => $request->user(),
             'logs' => $logs,
-            'actions' => ['login', 'upload', 'download', 'delete', 'denied'],
+            'actions' => ['login', 'signup', 'upload', 'download', 'delete', 'denied', 'user_update'],
         ]);
     }
 }

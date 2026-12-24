@@ -24,20 +24,44 @@ class CloudflareAccess
             : $this->emailFromHeaderOrDev($request);
 
         $email = Str::lower(trim($email));
+        $isConfigAdmin = in_array($email, config('ztna.admin_emails'), true);
 
-        $user = User::firstOrCreate(
-            ['email' => $email],
-            [
+        $user = User::where('email', $email)->first();
+        $created = false;
+
+        if (! $user) {
+            // Premier passage : le compte est créé mais doit être approuvé (sauf administrateurs déclarés)
+            $user = new User();
+            $user->forceFill([
+                'email' => $email,
                 'name' => Str::before($email, '@'),
-                'role' => in_array($email, config('ztna.admin_emails'), true) ? 'admin' : 'employe',
-            ]
-        );
+                'role' => $isConfigAdmin ? 'admin' : 'employe',
+                'status' => $isConfigAdmin ? 'active' : 'pending',
+            ])->save();
+            $created = true;
+        } elseif ($isConfigAdmin && ($user->role !== 'admin' || $user->status !== 'active')) {
+            // Les administrateurs déclarés dans la configuration ne peuvent jamais être verrouillés dehors
+            $user->forceFill(['role' => 'admin', 'status' => 'active'])->save();
+        }
+
+        if ($user->status === 'disabled') {
+            AuditLog::record('denied', $user, null, ['reason' => 'account_disabled']);
+            abort(403, 'Votre compte a été désactivé par un administrateur.');
+        }
 
         if (! Auth::check() || Auth::id() !== $user->id) {
             Auth::login($user);
             $request->session()->regenerate();
             $user->forceFill(['last_login_at' => now()])->save();
+
+            if ($created) {
+                AuditLog::record('signup', $user, null, ['status' => $user->status]);
+            }
             AuditLog::record('login', $user);
+        }
+
+        if ($user->status === 'pending' && ! $request->routeIs('pending')) {
+            return redirect()->route('pending');
         }
 
         return $next($request);

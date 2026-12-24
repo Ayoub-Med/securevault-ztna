@@ -7,7 +7,9 @@
     $count = \App\Models\Document::whereIn('confidentiality', $levels)->count();
     $first = \Illuminate\Support\Str::of($user->email)->before('@')->before('.')->title();
     $lastLogin = $user->last_login_at ? \Illuminate\Support\Carbon::parse($user->last_login_at)->format('d/m/Y à H:i') : 'première connexion';
-    $isStaff = in_array($user->role, ['admin', 'manager'], true);
+    $canSecurity = \App\Support\Permissions::has($user, 'security.view');
+    $canAudit = \App\Support\Permissions::has($user, 'audit.view');
+    $canUpload = \App\Support\Permissions::has($user, 'documents.upload');
 @endphp
 
 <div class="page-head">
@@ -15,7 +17,9 @@
         <h1>Bonjour {{ $first }}</h1>
         <p>Voici ce que votre rôle vous permet d'ouvrir aujourd'hui.</p>
     </div>
-    <a class="btn btn-primary" href="{{ route('documents.index') }}">Ajouter un document</a>
+    @if ($canUpload)
+        <a class="btn btn-primary" href="{{ route('documents.index') }}">Ajouter un document</a>
+    @endif
 </div>
 
 <div class="bento">
@@ -52,11 +56,14 @@
         <h2>Aller plus vite</h2>
         <div class="quick">
             <a href="{{ route('documents.index') }}"><strong>Documents</strong><span>Déposer et télécharger</span></a>
-            @if ($isStaff)
+            @if ($canSecurity)
                 <a href="{{ route('security.dashboard') }}"><strong>Sécurité</strong><span>Connexions et refus</span></a>
             @endif
-            @if ($user->role === 'admin')
+            @if ($canAudit)
                 <a href="{{ route('security.audit') }}"><strong>Journal d'audit</strong><span>Toutes les actions</span></a>
+            @endif
+            @if ($user->role === 'admin')
+                <a href="{{ route('users.index') }}"><strong>Utilisateurs</strong><span>Approuver et gérer les droits</span></a>
             @endif
         </div>
     </section>

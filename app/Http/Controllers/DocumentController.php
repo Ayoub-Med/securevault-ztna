@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AuditLog;
 use App\Models\Document;
 use App\Support\Confidentiality;
+use App\Support\Permissions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -27,6 +28,11 @@ class DocumentController extends Controller
     public function store(Request $request)
     {
         $user = $request->user();
+
+        if (! Permissions::has($user, 'documents.upload')) {
+            AuditLog::record('denied', $user, null, ['reason' => 'permission', 'permission' => 'documents.upload']);
+            abort(403, 'Vous n\'avez pas la permission de déposer des documents.');
+        }
 
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
@@ -83,6 +89,11 @@ class DocumentController extends Controller
         $user = $request->user();
 
         $isOwnerOrAdmin = $user->role === 'admin' || $document->owner_id === $user->id;
+
+        if (! Permissions::has($user, 'documents.delete')) {
+            AuditLog::record('denied', $user, $document->id, ['reason' => 'permission', 'permission' => 'documents.delete']);
+            abort(403, 'Vous n\'avez pas la permission de supprimer des documents.');
+        }
 
         if (! $isOwnerOrAdmin || ! Confidentiality::allows($user, $document->confidentiality)) {
             AuditLog::record('denied', $user, $document->id, ['reason' => 'delete_forbidden']);

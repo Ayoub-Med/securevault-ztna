@@ -49,7 +49,7 @@
                 <circle class="lock-pulse" cx="200" cy="200" r="96" style="stroke:var(--mint)" stroke-width="3"/>
                 <g class="core">
                     <circle cx="200" cy="200" r="98" fill="url(#gA)"/>
-                    <circle cx="200" cy="200" r="86" fill="#1d1a52"/>
+                    <circle cx="200" cy="200" r="86" style="fill:color-mix(in srgb, var(--ink) 78%, white)"/>
                     <path d="M200 148 l44 17 v32 c0 29 -19 50 -44 60 c-25 -10 -44 -31 -44 -60 v-32 z" fill="rgba(255,255,255,.07)" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
                     <path class="check" d="M180 202 l16 16 l28 -34" style="stroke:var(--mint)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
                 </g>

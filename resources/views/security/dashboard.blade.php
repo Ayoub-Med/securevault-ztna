@@ -11,6 +11,8 @@
         'no_identity' => 'Identité absente',
         'missing_jwt' => 'Jeton Cloudflare absent',
         'invalid_jwt' => 'Jeton Cloudflare invalide',
+        'permission' => 'Permission manquante',
+        'account_disabled' => 'Compte désactivé',
         'autre' => 'Autre raison',
     ];
 @endphp
