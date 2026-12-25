@@ -64,6 +64,19 @@ class CloudflareJwtTest extends TestCase
         return JWT::encode($payload, $this->privateKey, 'RS256', $this->kid);
     }
 
+    private function makeUser(string $status): User
+    {
+        $user = new User();
+        $user->forceFill([
+            'name' => 'alice',
+            'email' => 'alice@ump.ac.ma',
+            'role' => 'employe',
+            'status' => $status,
+        ])->save();
+
+        return $user;
+    }
+
     public function test_sans_jwt_acces_refuse(): void
     {
         $this->get('/dashboard')->assertStatus(403);
@@ -78,14 +91,42 @@ class CloudflareJwtTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'pirate@evil.com']);
     }
 
-    public function test_jwt_valide_donne_acces(): void
+    public function test_jwt_valide_cree_un_compte_en_attente(): void
     {
+        // Identité vérifiée, mais un nouveau compte doit être approuvé par un administrateur
+        $this->withHeaders(['Cf-Access-Jwt-Assertion' => $this->token()])
+            ->get('/dashboard')
+            ->assertRedirect(route('pending'));
+
+        $this->assertDatabaseHas('users', ['email' => 'alice@ump.ac.ma', 'role' => 'employe', 'status' => 'pending']);
+    }
+
+    public function test_jwt_valide_compte_actif_donne_acces(): void
+    {
+        $this->makeUser('active');
+
         $this->withHeaders(['Cf-Access-Jwt-Assertion' => $this->token()])
             ->get('/dashboard')
             ->assertOk()
             ->assertSee('alice@ump.ac.ma');
+    }
 
-        $this->assertDatabaseHas('users', ['email' => 'alice@ump.ac.ma', 'role' => 'employe']);
+    public function test_compte_desactive_est_refuse(): void
+    {
+        $this->makeUser('disabled');
+
+        $this->withHeaders(['Cf-Access-Jwt-Assertion' => $this->token()])
+            ->get('/dashboard')
+            ->assertStatus(403);
+    }
+
+    public function test_compte_en_attente_ne_voit_pas_les_documents(): void
+    {
+        $this->makeUser('pending');
+
+        $this->withHeaders(['Cf-Access-Jwt-Assertion' => $this->token()])
+            ->get('/documents')
+            ->assertRedirect(route('pending'));
     }
 
     public function test_jwt_mauvaise_audience_refuse(): void
