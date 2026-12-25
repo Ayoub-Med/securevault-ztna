@@ -77,7 +77,7 @@
 
         <div class="story-visual" aria-hidden="true">
             <div class="story-card sc-1 is-on">
-                <h3>Code reçu par e-mail</h3>
+                <h3>Exemple : code reçu par e-mail</h3>
                 <p class="sub">Un code à usage unique prouve que l'adresse est bien la vôtre.</p>
                 <div class="code-row">
                     <span class="digit" style="--i:0">4</span><span class="digit" style="--i:1">8</span><span class="digit" style="--i:2">1</span><span class="digit" style="--i:3">5</span><span class="digit" style="--i:4">2</span><span class="digit" style="--i:5">9</span>
