@@ -10,6 +10,20 @@ Route::get('/', function () {
     return view('welcome');
 });
 
+// Outil de démonstration : n'existe QUE si APP_ENV=local (jamais en production).
+// /dev/as/{email} fait agir le navigateur comme cet utilisateur, /dev/reset revient à ZTNA_DEV_EMAIL.
+if (app()->environment('local')) {
+    Route::get('/dev/as/{email}', function (string $email) {
+        abort_unless(filter_var($email, FILTER_VALIDATE_EMAIL), 404);
+
+        return redirect('/dashboard')->withCookie(cookie('dev_email', strtolower($email), 240));
+    })->where('email', '[^/]+')->name('dev.as');
+
+    Route::get('/dev/reset', function () {
+        return redirect('/dashboard')->withCookie(cookie()->forget('dev_email'));
+    })->name('dev.reset');
+}
+
 // Tout ce qui suit passe par Cloudflare Access (middleware ztna)
 Route::middleware('ztna')->group(function () {
     // Page des comptes en attente d'approbation (les autres pages y redirigent)

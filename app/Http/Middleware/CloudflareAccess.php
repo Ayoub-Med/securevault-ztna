@@ -88,8 +88,9 @@ class CloudflareAccess
     {
         $email = $request->header('Cf-Access-Authenticated-User-Email');
 
+        // Mode développement uniquement : identité choisie via /dev/as/{email}, sinon ZTNA_DEV_EMAIL
         if (! $email && app()->environment('local')) {
-            $email = config('ztna.dev_email');
+            $email = $request->cookie('dev_email') ?: config('ztna.dev_email');
         }
 
         if (! $email || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
