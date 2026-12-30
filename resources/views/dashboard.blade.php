@@ -55,7 +55,7 @@
     <section class="tile tile-links" data-tilt>
         <h2>Aller plus vite</h2>
         <div class="quick">
-            <a href="{{ route('documents.index') }}"><strong>Documents</strong><span>Déposer et télécharger</span></a>
+            <a href="{{ route('documents.index') }}"><strong>Documents</strong><span>{{ $canUpload ? 'Déposer et télécharger' : 'Consulter et télécharger' }}</span></a>
             @if ($canSecurity)
                 <a href="{{ route('security.dashboard') }}"><strong>Sécurité</strong><span>Connexions et refus</span></a>
             @endif

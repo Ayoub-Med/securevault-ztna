@@ -42,3 +42,9 @@
 .wait-hint { font-size: .95rem; opacity: .8; }
 @media (max-width: 860px) { .uc-body { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .hourglass { animation: none; } .count-pill { animation: none; } }
+[data-theme="dark"] .sb-active { background: color-mix(in srgb, var(--mint) 25%, transparent); color: #7ff0cd; }
+[data-theme="dark"] .sb-disabled { background: color-mix(in srgb, var(--coral) 25%, transparent); color: #ffb3a6; }
+[data-theme="dark"] .user-card.st-pending { background: color-mix(in srgb, var(--sun) 12%, var(--white)); }
+[data-theme="dark"] .sb-active { background: color-mix(in srgb, var(--mint) 25%, transparent); color: #7ff0cd; }
+[data-theme="dark"] .sb-disabled { background: color-mix(in srgb, var(--coral) 25%, transparent); color: #ffb3a6; }
+[data-theme="dark"] .user-card.st-pending { background: color-mix(in srgb, var(--sun) 12%, var(--white)); }
