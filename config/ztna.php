@@ -6,7 +6,7 @@ return [
 
     // Emails qui reçoivent le rôle admin à leur première connexion
     'admin_emails' => array_values(array_filter(array_map(
-        'trim',
+        fn (string $email) => strtolower(trim($email)),
         explode(',', (string) env('ZTNA_ADMIN_EMAILS', ''))
     ))),
 
