@@ -9,7 +9,7 @@
 <div class="page-head">
     <div>
         <h1>Utilisateurs</h1>
-        <p>Toute personne qui passe Cloudflare Access arrive ici en attente. Vous décidez de son accès et de ses droits.</p>
+        <p>Les nouveaux comptes attendent votre approbation. Activez-les, choisissez leur rôle et ajustez leurs permissions.</p>
     </div>
 </div>
 
@@ -86,6 +86,9 @@
         </div>
     </form>
 @endforeach
+@if ($users->isEmpty())
+    <p class="empty">Aucun compte à afficher.</p>
+@endif
 </div>
 
 <div class="pager">

@@ -12,6 +12,7 @@
 .user-card.st-disabled { opacity: .72; }
 .uc-head { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
 .uc-id { flex: 1; min-width: 200px; }
+.uc-id strong, .uc-id small { overflow-wrap: anywhere; }
 .uc-id strong { display: block; overflow-wrap: anywhere; }
 .uc-id em { color: var(--muted); font-style: normal; font-weight: 500; }
 .uc-id small { color: var(--muted); }
@@ -41,6 +42,15 @@
 @keyframes flip { 0%, 70% { transform: rotate(0); } 85%, 100% { transform: rotate(180deg); } }
 .wait-hint { font-size: .95rem; opacity: .8; }
 @media (max-width: 860px) { .uc-body { grid-template-columns: 1fr; } }
+@media (max-width: 520px) {
+    .user-card { padding: 1rem; border-radius: 18px; }
+    .uc-head { align-items: flex-start; }
+    .uc-id { min-width: 0; flex-basis: calc(100% - 60px); }
+    .status-badge { margin-left: 3.6rem; }
+    .uc-actions { align-items: stretch; }
+    .uc-actions .btn { flex: 1 1 8rem; }
+    .perms { grid-template-columns: minmax(0, 1fr); }
+}
 @media (prefers-reduced-motion: reduce) { .hourglass { animation: none; } .count-pill { animation: none; } }
 [data-theme="dark"] .sb-active { background: color-mix(in srgb, var(--mint) 25%, transparent); color: #7ff0cd; }
 [data-theme="dark"] .sb-disabled { background: color-mix(in srgb, var(--coral) 25%, transparent); color: #ffb3a6; }

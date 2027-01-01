@@ -263,6 +263,12 @@ table.audit { width: 100%; border-collapse: collapse; min-width: 760px; }
 @media (max-width: 520px) {
   .flow { grid-template-columns: 1fr; }
   .pill { font-size: .75rem; padding: .35rem .65rem; }
+  .page-head { align-items: stretch; }
+  .page-head .search { width: 100%; }
+  .pager { align-items: flex-start; flex-direction: column; }
+  .pager > span:last-child { width: 100%; }
+  .toast { left: .75rem; right: .75rem; top: .75rem; max-width: none; }
+  .uc-actions .btn, .doc-actions .btn { min-height: 42px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-delay: 0s !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
