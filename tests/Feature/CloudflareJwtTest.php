@@ -91,6 +91,29 @@ class CloudflareJwtTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'pirate@evil.com']);
     }
 
+    public function test_jwt_reste_obligatoire_hors_local_meme_si_config_desactivee(): void
+    {
+        config([
+            'app.env' => 'production',
+            'ztna.require_jwt' => false,
+        ]);
+
+        $this->withHeaders(['Cf-Access-Authenticated-User-Email' => 'pirate@evil.com'])
+            ->get('/dashboard')
+            ->assertStatus(403);
+
+        $this->assertDatabaseMissing('users', ['email' => 'pirate@evil.com']);
+    }
+
+    public function test_routes_dev_absentes_hors_local(): void
+    {
+        $this->assertFalse(app()->environment('local'));
+        $this->assertFalse(app('router')->has('dev.as'));
+        $this->assertFalse(app('router')->has('dev.reset'));
+
+        $this->get('/dev/reset')->assertNotFound();
+    }
+
     public function test_jwt_valide_cree_un_compte_en_attente(): void
     {
         // Identité vérifiée, mais un nouveau compte doit être approuvé par un administrateur

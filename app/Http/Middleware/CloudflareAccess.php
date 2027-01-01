@@ -19,7 +19,9 @@ class CloudflareAccess
 
     public function handle(Request $request, Closure $next): Response
     {
-        $email = config('ztna.require_jwt')
+        $requireJwt = ! app()->environment('local') || config('ztna.require_jwt');
+
+        $email = $requireJwt
             ? $this->emailFromJwt($request)
             : $this->emailFromHeaderOrDev($request);
 
