@@ -64,6 +64,17 @@ class CloudflareJwtTest extends TestCase
         return JWT::encode($payload, $this->privateKey, 'RS256', $this->kid);
     }
 
+    private function tokenWithKid(string $kid): string
+    {
+        return JWT::encode([
+            'iss' => 'https://'.$this->team,
+            'aud' => [$this->aud],
+            'email' => 'alice@ump.ac.ma',
+            'iat' => time(),
+            'exp' => time() + 600,
+        ], $this->privateKey, 'RS256', $kid);
+    }
+
     private function makeUser(string $status): User
     {
         $user = new User();
@@ -171,5 +182,46 @@ class CloudflareJwtTest extends TestCase
         $this->withHeaders(['Cf-Access-Jwt-Assertion' => $this->token(['iss' => 'https://autre.cloudflareaccess.com'])])
             ->get('/dashboard')
             ->assertStatus(403);
+    }
+
+    public function test_cles_jwks_rechargees_seulement_pour_kid_inconnu_et_au_plus_une_fois_par_minute(): void
+    {
+        $verifier = app(\App\Services\CloudflareJwtVerifier::class);
+        $verifier->verify($this->token());
+        $unknownKidToken = $this->tokenWithKid('rotated-key');
+
+        $firstAttemptFailed = false;
+        try {
+            $verifier->verify($unknownKidToken);
+        } catch (\UnexpectedValueException $e) {
+            $firstAttemptFailed = true;
+        }
+
+        $secondAttemptFailed = false;
+        try {
+            $verifier->verify($unknownKidToken);
+        } catch (\UnexpectedValueException $e) {
+            $secondAttemptFailed = true;
+        }
+
+        $this->assertTrue($firstAttemptFailed);
+        $this->assertTrue($secondAttemptFailed);
+        $this->assertCount(2, Http::recorded());
+    }
+
+    public function test_un_jwt_expire_avec_un_kid_connu_ne_recharge_pas_les_cles(): void
+    {
+        $verifier = app(\App\Services\CloudflareJwtVerifier::class);
+        $verifier->verify($this->token());
+
+        $expiredTokenFailed = false;
+        try {
+            $verifier->verify($this->token(['exp' => time() - 3600]));
+        } catch (\Firebase\JWT\ExpiredException $e) {
+            $expiredTokenFailed = true;
+        }
+
+        $this->assertTrue($expiredTokenFailed);
+        $this->assertCount(1, Http::recorded());
     }
 }
