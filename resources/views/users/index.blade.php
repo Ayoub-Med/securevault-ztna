@@ -87,4 +87,12 @@
     </form>
 @endforeach
 </div>
+
+<div class="pager">
+    <span>Page {{ $users->currentPage() }} sur {{ $users->lastPage() }} ({{ $users->total() }} comptes)</span>
+    <span style="display:flex;gap:.5rem">
+        @if ($users->previousPageUrl())<a class="btn btn-ghost btn-sm" href="{{ $users->previousPageUrl() }}">Précédent</a>@endif
+        @if ($users->nextPageUrl())<a class="btn btn-ghost btn-sm" href="{{ $users->nextPageUrl() }}">Suivant</a>@endif
+    </span>
+</div>
 @endsection

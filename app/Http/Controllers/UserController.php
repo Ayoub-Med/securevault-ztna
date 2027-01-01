@@ -13,19 +13,19 @@ class UserController extends Controller
 {
     public function index(Request $request)
     {
-        $order = ['pending' => 0, 'active' => 1, 'disabled' => 2];
-
-        $users = User::all()
-            ->sortBy(fn ($u) => [$order[$u->status] ?? 3, $u->email])
-            ->values();
+        $users = User::query()
+            ->orderByRaw("CASE status WHEN 'pending' THEN 0 WHEN 'active' THEN 1 WHEN 'disabled' THEN 2 ELSE 3 END")
+            ->orderBy('email')
+            ->paginate(20)
+            ->withQueryString();
 
         return view('users.index', [
             'user' => $request->user(),
             'users' => $users,
             'counts' => [
-                'pending' => $users->where('status', 'pending')->count(),
-                'active' => $users->where('status', 'active')->count(),
-                'disabled' => $users->where('status', 'disabled')->count(),
+                'pending' => User::where('status', 'pending')->count(),
+                'active' => User::where('status', 'active')->count(),
+                'disabled' => User::where('status', 'disabled')->count(),
             ],
         ]);
     }
