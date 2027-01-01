@@ -23,4 +23,5 @@ class ZtnaConfigTest extends TestCase
 
         $this->assertSame(['admin@example.com', 'second@example.com'], $config['admin_emails']);
     }
+
 }
